@@ -68,3 +68,25 @@ export function findHeadingIndexByHash(hash: string, headings: readonly string[]
   }
   return -1
 }
+
+/**
+ * DSH's MarkdownText strips relative destinations (including `#heading`) in
+ * `sanitizeUrl`. DSH rendering therefore receives these absolute marker URLs
+ * instead, and the click handler maps them back to a heading.
+ */
+export const DSH_ANCHOR_PREFIX = 'dsh-markdown-anchor://heading/'
+
+export function dshAnchorDestination(fragment: string): string {
+  return `${DSH_ANCHOR_PREFIX}${encodeURIComponent(fragment.replace(/^#/u, '').trim())}`
+}
+
+export function dshAnchorHash(href: string): string | null {
+  if (!href.startsWith(DSH_ANCHOR_PREFIX)) return null
+  const encoded = href.slice(DSH_ANCHOR_PREFIX.length)
+  if (encoded === '') return null
+  try {
+    return `#${decodeURIComponent(encoded)}`
+  } catch {
+    return null
+  }
+}
