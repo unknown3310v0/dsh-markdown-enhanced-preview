@@ -97,7 +97,7 @@ frontmatter 中的 `citations` / `sources` / `references` / `citation` 可以是
 
 - **查看器里没有「Markdown（增强）」**：确认插件已启用、DSH 版本满足 `engines.dsh`，然后重载窗口。
 - **Mermaid / PlantUML 显示源码和错误**：Mermaid 已自带同源兜底；仍失败时确认依赖安装完整（`npm install` 会安装 `mermaid`），如果同时安装了 Mermaid 图表插件，检查其 `/nebula-mermaid/vendor/mermaid.js` 路由。PlantUML 需要 PlantUML 代理。错误文案会给出缺失项。
-- **刚发版后安装到旧版本**：某些 pnpm 配置会跳过发布不足 24 小时的版本；可显式指定版本，例如 `dsh plugin --profile <profile> add dsh-markdown-enhanced-preview@0.3.0`。
+- **刚发版后安装到旧版本**：某些 pnpm 配置会跳过发布不足 24 小时的版本；可显式指定版本，例如 `dsh plugin --profile <profile> add dsh-markdown-enhanced-preview@0.3.1`。
 - **DSH 渲染器不可用**：界面会提示回退到 markstream-vue；请附上 DSH 版本与提示文案提 issue。
 
 ## 开发与维护
