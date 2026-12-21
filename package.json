@@ -1,6 +1,6 @@
 {
   "name": "dsh-markdown-enhanced-preview",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Enhanced Markdown preview for the DSH right sidebar: DSH rendering with diagram, outline, citation and image-lightbox enhancements, plus a markstream-vue base renderer switch.",
   "type": "module",
   "main": "lib/index.js",
