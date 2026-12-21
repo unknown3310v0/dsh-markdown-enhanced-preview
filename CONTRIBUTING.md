@@ -68,6 +68,7 @@ locale/                       插件标题、描述、详情页声明
 - 正文接收宿主传入的 `content`、`resourceAddress`、`useResource`；文件读取、分页、刷新、tab 与滚动容器由宿主文档预览负责。
 - 宿主 Markdown 能力通过 `dsh.client.inject` 声明，并在运行时从页面模块表读取 `@deepseek-ai/dsh-client-ui-primitives` 的 `MarkdownText`、`MarkdownDelegateProvider`、`FenceCodeBlock`、`FenceMathBlock`。不要静态 import 宿主 Client 包，也不要复制一份 React。
 - 主题选择器优先复用宿主 primitives 的 `MenuSurface` 与 `SegmentedControl`；使用时必须提供稳定的 `id` 并正确关联 tab / tabpanel，其它环境使用内置降级控件。主题 CSS 必须限定在 `.mep-document[data-mep-root][data-mep-theme]` 作用域内，不污染宿主界面。
+- 主题 CSS 只负责颜色、背景、边框与间距；不要覆盖宿主字体、字号、字重或行高，确保 DSH 的内容字号设置生效。需要排版主题时单独设计、补充对比度与缩放验收并更新文档。
 - Host 半在 `webServer` 可用时注册精确路由 `/dsh-markdown-enhanced-preview/vendor/mermaid.js`，只接受 GET/HEAD，并通过 effect 随插件卸载清理。客户端优先复用 `window.mermaid` 或 `/nebula-mermaid/vendor/mermaid.js`，最后才请求本插件路由；路由改动需同步客户端 URL 常量并保留 `apply()` 测试。运行时文件从 `mermaid/dist/mermaid.min.js` 读取，不要打进 `lib/client.js`。
 - 图标、详情页、locale 的约束见[文档规范](#文档规范)；`npm run check` 会检查其中可机械验证的部分。
 
