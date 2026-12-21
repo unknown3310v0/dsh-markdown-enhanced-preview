@@ -4,6 +4,15 @@
 
 ## [Unreleased]
 
+### Added
+
+- 标题目录会随正文滚动高亮当前章节，切换基础渲染器后仍保持正确映射。
+
+### Fixed
+
+- 提高标题目录与面板的层级，避免在 DSH 模式下被粘性代码块头遮挡。
+- markstream-vue 引擎改用宿主 `--dsw-font-markdown-*` / `--dsh-content-font-size*` 令牌驱动正文、标题、标签与代码字体排版，宿主内容字号设置现在对 markstream 生效（Issue #8）。
+
 ## [0.3.1] - 2026-12-21
 
 ### Fixed
