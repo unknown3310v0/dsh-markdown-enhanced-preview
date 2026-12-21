@@ -33,3 +33,38 @@ export function pickActiveHeadingIndex(
   }
   return active
 }
+
+/** Normalize heading text and URL fragments the same way the editor outline does. */
+export function normalizeAnchorText(text: string): string {
+  return text
+    .trim()
+    .toLowerCase()
+    .replace(/^#+\s*/u, '')
+    .replace(/\s+/gu, '-')
+}
+
+/**
+ * Resolve a same-document `#...` link against heading titles. Returns the
+ * matching heading index or -1. Mirrors the markdown-editor hash-anchor lookup:
+ * URL-decode first, normalize title text, and tolerate a slug/space mismatch.
+ */
+export function findHeadingIndexByHash(hash: string, headings: readonly string[]): number {
+  const raw = hash.replace(/^#/u, '').trim()
+  if (raw === '') return -1
+
+  let decoded = raw
+  try {
+    decoded = decodeURIComponent(raw)
+  } catch {
+    // Keep the raw fragment when it contains malformed percent escapes.
+  }
+
+  const normalized = normalizeAnchorText(decoded)
+  for (let index = 0; index < headings.length; index += 1) {
+    const title = headings[index]
+    if (title === undefined) continue
+    const candidate = normalizeAnchorText(title)
+    if (candidate === normalized || candidate === normalized.replace(/-/gu, ' ')) return index
+  }
+  return -1
+}
