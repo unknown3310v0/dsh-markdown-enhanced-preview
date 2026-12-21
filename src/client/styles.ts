@@ -29,7 +29,7 @@ export const CSS = `
   background: transparent;
   color: var(--dsw-alias-label-secondary);
   font-family: inherit;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 18px;
   padding: 4px 8px;
   border-radius: 4px;
@@ -252,9 +252,9 @@ export const CSS = `
   background: transparent;
   color: var(--dsw-alias-label-secondary);
   font-family: inherit;
-  font-size: 12px;
-  line-height: 20px;
-  padding: 3px 6px;
+  font-size: 13px;
+  line-height: 22px;
+  padding: 4px 8px;
   border-radius: 4px;
   text-align: left;
   cursor: pointer;
@@ -263,10 +263,12 @@ export const CSS = `
   white-space: nowrap;
 }
 .mep-toc-item:hover { background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); }
+.mep-toc-item:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: -2px; }
 .mep-toc-item.is-active {
   background: var(--dsw-alias-bg-layer-2);
   color: var(--dsw-alias-label-primary);
   font-weight: 600;
+  box-shadow: inset 2px 0 0 var(--dsw-alias-brand-primary);
 }
 
 /* ---------- frontmatter ---------- */
