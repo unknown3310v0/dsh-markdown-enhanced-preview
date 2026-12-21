@@ -114,6 +114,11 @@ export function DocumentBody({ content, resourceAddress, useResource, t }: Docum
   const [toast, setToast] = React.useState<string | null>(null)
   const toastTimer = React.useRef<number | null>(null)
   const lightboxCloseRef = React.useRef<HTMLButtonElement | null>(null)
+  const tocToggleRef = React.useRef<HTMLButtonElement | null>(null)
+  const tocControlsRef = React.useRef<HTMLDivElement | null>(null)
+  const tocPanelRef = React.useRef<HTMLElement | null>(null)
+  const activeTocItemRef = React.useRef<HTMLButtonElement | null>(null)
+  const tocPanelId = React.useId()
 
   const showToast = React.useCallback((message: string) => {
     setToast(message)
@@ -142,6 +147,50 @@ export function DocumentBody({ content, resourceAddress, useResource, t }: Docum
   React.useEffect(() => {
     if (headings.length === 0 && tocOpen) setTocOpen(false)
   }, [headings.length, tocOpen])
+
+  // Close the outline like a menu: outside click or Escape, returning focus to
+  // the toggle when Escape was pressed from inside the outline.
+  React.useEffect(() => {
+    if (!tocOpen) return
+    const controls = tocControlsRef.current
+    const onPointerDown = (event: PointerEvent): void => {
+      const target = event.target
+      if (controls !== null && target instanceof Node && controls.contains(target)) return
+      setTocOpen(false)
+    }
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key !== 'Escape') return
+      const active = document.activeElement
+      setTocOpen(false)
+      if (active instanceof Node && controls?.contains(active)) tocToggleRef.current?.focus()
+    }
+    document.addEventListener('pointerdown', onPointerDown, true)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown, true)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [tocOpen])
+
+  // When the outline opens, reveal its current item; while it stays open,
+  // follow the active heading in the panel without stealing focus.
+  React.useEffect(() => {
+    if (!tocOpen) return
+    const frame = window.requestAnimationFrame(() => {
+      const panel = tocPanelRef.current
+      const active = activeTocItemRef.current
+      if (panel === null || active === null) return
+      const panelRect = panel.getBoundingClientRect()
+      const activeRect = active.getBoundingClientRect()
+      if (activeRect.top < panelRect.top) {
+        panel.scrollTop -= panelRect.top - activeRect.top + 6
+      } else if (activeRect.bottom > panelRect.bottom) {
+        panel.scrollTop += activeRect.bottom - panelRect.bottom + 6
+      }
+      if (document.activeElement === tocToggleRef.current) active.focus({ preventScroll: true })
+    })
+    return () => window.cancelAnimationFrame(frame)
+  }, [tocOpen, activeHeadingIndex, headings.length])
 
   // Follow the section currently nearest the top of the host scroll container.
   // The host owns the scroll container; use the same 100px line as the
@@ -215,6 +264,20 @@ export function DocumentBody({ content, resourceAddress, useResource, t }: Docum
     scrollToHeading(heading)
     setTocOpen(false)
   }, [scrollToHeading])
+
+  const handleTocKeyDown = (event: React.KeyboardEvent<HTMLElement>): void => {
+    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return
+    const items = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('.mep-toc-item'))
+    if (items.length === 0) return
+    event.preventDefault()
+    const current = items.indexOf(document.activeElement as HTMLButtonElement)
+    let next = current
+    if (event.key === 'ArrowDown') next = current < 0 ? 0 : Math.min(items.length - 1, current + 1)
+    else if (event.key === 'ArrowUp') next = current < 0 ? items.length - 1 : Math.max(0, current - 1)
+    else if (event.key === 'Home') next = 0
+    else if (event.key === 'End') next = items.length - 1
+    items[next]?.focus()
+  }
 
   const jumpToHash = React.useCallback((hash: string): boolean => {
     const titles = headings.map(item => item.title)
@@ -341,11 +404,13 @@ export function DocumentBody({ content, resourceAddress, useResource, t }: Docum
       {headings.length > 0
         ? (
           <div className="mep-toc-bar">
-            <div className="mep-toc-controls">
+            <div className="mep-toc-controls" ref={tocControlsRef}>
               <button
                 type="button"
                 className="mep-toc-toggle"
+                ref={tocToggleRef}
                 aria-expanded={tocOpen}
+                aria-controls={tocOpen ? tocPanelId : undefined}
                 aria-label={t('toc.label')}
                 onClick={() => setTocOpen(open => !open)}
               >
@@ -354,12 +419,19 @@ export function DocumentBody({ content, resourceAddress, useResource, t }: Docum
               </button>
               {tocOpen
                 ? (
-                  <nav className="mep-toc-panel" aria-label={t('toc.label')}>
+                  <nav
+                    id={tocPanelId}
+                    ref={tocPanelRef}
+                    className="mep-toc-panel"
+                    aria-label={t('toc.label')}
+                    onKeyDown={handleTocKeyDown}
+                  >
                     {headings.map((item, index) => (
                       <button
                         key={`${item.level}-${item.title}-${index}`}
                         type="button"
                         className={`mep-toc-item${index === activeHeadingIndex ? ' is-active' : ''}`}
+                        ref={index === activeHeadingIndex ? activeTocItemRef : undefined}
                         style={{ paddingLeft: `${6 + (item.level - 1) * 10}px` }}
                         title={item.title}
                         aria-current={index === activeHeadingIndex ? 'location' : undefined}
