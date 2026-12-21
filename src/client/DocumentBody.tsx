@@ -24,6 +24,7 @@ import { getPrimitives, getPrimitivesFailure } from './primitives'
 import { useEngine } from './preferences'
 import { useEffectiveThemeId } from './themePreferences'
 import { buildThemeCss, getThemeById, THEME_STYLE_ID } from './themes'
+import { pickActiveHeadingIndex } from './toc'
 import type { Translator } from './types'
 
 type ResourceSnapshot = { value?: { absolutePath?: string } }
@@ -107,6 +108,7 @@ export function DocumentBody({ content, resourceAddress, useResource, t }: Docum
   const contentRef = React.useRef<HTMLDivElement | null>(null)
   const [headings, setHeadings] = React.useState<HeadingItem[]>([])
   const [tocOpen, setTocOpen] = React.useState(false)
+  const [activeHeadingIndex, setActiveHeadingIndex] = React.useState(0)
   const [lightboxSrc, setLightboxSrc] = React.useState<string | null>(null)
   const [toast, setToast] = React.useState<string | null>(null)
   const toastTimer = React.useRef<number | null>(null)
@@ -139,6 +141,45 @@ export function DocumentBody({ content, resourceAddress, useResource, t }: Docum
   React.useEffect(() => {
     if (headings.length === 0 && tocOpen) setTocOpen(false)
   }, [headings.length, tocOpen])
+
+  // Follow the section currently nearest the top of the host scroll container.
+  // The host owns the scroll container; use the same 100px line as the
+  // markdown-editor outline and fall back to the last heading at the bottom.
+  React.useEffect(() => {
+    const root = contentRef.current
+    const scroller = root?.closest('[data-textpreview-body]') as HTMLElement | null
+    if (root === null || scroller === null || headings.length === 0) {
+      setActiveHeadingIndex(0)
+      return
+    }
+
+    let frame: number | null = null
+    const update = (): void => {
+      frame = null
+      const scrollerRect = scroller.getBoundingClientRect()
+      const tops = headings.map(item => (
+        item.element.isConnected
+          ? item.element.getBoundingClientRect().top - scrollerRect.top
+          : Number.NaN
+      ))
+      const atBottom = scroller.scrollHeight > scroller.clientHeight + 2
+        && scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2
+      const next = pickActiveHeadingIndex(tops, { atBottom })
+      setActiveHeadingIndex(previous => (previous === next ? previous : next))
+    }
+    const schedule = (): void => {
+      if (frame === null) frame = window.requestAnimationFrame(update)
+    }
+
+    scroller.addEventListener('scroll', schedule, { passive: true })
+    window.addEventListener('resize', schedule)
+    update()
+    return () => {
+      scroller.removeEventListener('scroll', schedule)
+      window.removeEventListener('resize', schedule)
+      if (frame !== null) window.cancelAnimationFrame(frame)
+    }
+  }, [headings, effectiveEngine, transformed])
 
   React.useEffect(() => {
     if (lightboxSrc === null) return
@@ -279,9 +320,10 @@ export function DocumentBody({ content, resourceAddress, useResource, t }: Docum
                       <button
                         key={`${item.level}-${item.title}-${index}`}
                         type="button"
-                        className="mep-toc-item"
+                        className={`mep-toc-item${index === activeHeadingIndex ? ' is-active' : ''}`}
                         style={{ paddingLeft: `${6 + (item.level - 1) * 10}px` }}
                         title={item.title}
+                        aria-current={index === activeHeadingIndex ? 'location' : undefined}
                         onClick={() => jumpToHeading(item)}
                       >
                         {item.title}

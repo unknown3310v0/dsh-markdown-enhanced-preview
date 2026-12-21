@@ -203,7 +203,8 @@ export const CSS = `
 .mep-toc-bar {
   position: sticky;
   top: 0;
-  z-index: 4;
+  /* Above the host CodeBlock sticky banner (z-index: 6) and markstream layers. */
+  z-index: 60;
   display: flex;
   justify-content: flex-end;
   margin-bottom: 4px;
@@ -230,7 +231,7 @@ export const CSS = `
   position: absolute;
   top: calc(100% + 4px);
   right: 0;
-  z-index: 5;
+  z-index: 61;
   min-width: 160px;
   max-width: min(280px, 70vw);
   max-height: 50vh;
@@ -259,6 +260,11 @@ export const CSS = `
   white-space: nowrap;
 }
 .mep-toc-item:hover { background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); }
+.mep-toc-item.is-active {
+  background: var(--dsw-alias-bg-layer-2);
+  color: var(--dsw-alias-label-primary);
+  font-weight: 600;
+}
 
 /* ---------- frontmatter ---------- */
 .mep-frontmatter {
@@ -378,23 +384,44 @@ export const CSS = `
   color: var(--dsw-alias-label-primary);
   font: var(--dsw-font-markdown-base);
   word-break: break-word;
+  /* markstream-vue ships fixed rem/unitless typography variables. Bind them
+   * back to the DSH font tokens so the host content-size setting is respected. */
+  --ms-font-sans: var(--dsw-font-family, ui-sans-serif, system-ui, sans-serif);
+  --ms-font-mono: var(--dsw-font-markdown-code-font-family, ui-monospace, SFMono-Regular, Menlo, monospace);
+  --ms-text-body: var(--dsw-font-markdown-base-font-size, var(--dsh-content-font-size, 14px));
+  --ms-leading-body: var(--dsw-font-markdown-base-line-height, 1.75);
+  --ms-text-h1: var(--dsw-font-markdown-h1-font-size, 2.25rem);
+  --ms-text-h2: var(--dsw-font-markdown-h2-font-size, 1.5rem);
+  --ms-text-h3: var(--dsw-font-markdown-h3-font-size, 1.25rem);
+  --ms-text-h4: var(--dsw-font-markdown-h4-font-size, 1rem);
+  --ms-text-h5: var(--dsw-font-markdown-base-font-size, 1rem);
+  --ms-text-h6: var(--dsw-font-markdown-base-font-size, 1rem);
+  --ms-leading-h1: var(--dsw-font-markdown-h1-line-height, 1.2);
+  --ms-leading-h2: var(--dsw-font-markdown-h2-line-height, 1.35);
+  --ms-leading-h3: var(--dsw-font-markdown-h3-line-height, 1.5);
+  --ms-weight-h1: var(--dsw-font-markdown-h1-font-weight, 700);
+  --ms-weight-h2: var(--dsw-font-markdown-h2-font-weight, 600);
+  --ms-weight-h3: var(--dsw-font-markdown-h3-font-weight, 600);
+  --ms-weight-h4: var(--dsw-font-markdown-h4-font-weight, 600);
+  --ms-text-label: var(--dsh-content-font-size-secondary, 13px);
 }
 .mep-document .markstream-vue h1,
 .mep-document .markstream-vue h2,
 .mep-document .markstream-vue h3,
 .mep-document .markstream-vue h4 {
   color: var(--dsw-alias-label-primary);
-  font-weight: 600;
   margin: 1.2em 0 0.5em;
-  line-height: 1.35;
 }
-.mep-document .markstream-vue h1 { font-size: 1.8em; }
+.mep-document .markstream-vue h1 { font: var(--dsw-font-markdown-h1); }
 .mep-document .markstream-vue h2 {
-  font-size: 1.45em;
+  font: var(--dsw-font-markdown-h2);
   border-bottom: 1px solid var(--dsw-alias-border-l1);
   padding-bottom: 0.25em;
 }
-.mep-document .markstream-vue h3 { font-size: 1.2em; }
+.mep-document .markstream-vue h3 { font: var(--dsw-font-markdown-h3); }
+.mep-document .markstream-vue h4 { font: var(--dsw-font-markdown-h4); }
+.mep-document .markstream-vue h5,
+.mep-document .markstream-vue h6 { font: var(--dsw-font-markdown-base-strong); }
 .mep-document .markstream-vue p,
 .mep-document .markstream-vue li { color: var(--dsw-alias-label-primary); }
 .mep-document .markstream-vue a { color: var(--dsw-alias-brand-primary); }
@@ -410,7 +437,7 @@ export const CSS = `
   background: var(--dsw-alias-bg-layer-2);
   border-radius: 4px;
   padding: 0.15em 0.35em;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: var(--dsw-font-markdown-code-font-family, ui-monospace, SFMono-Regular, Menlo, monospace);
   font-size: 0.92em;
 }
 .mep-document .markstream-vue pre {
