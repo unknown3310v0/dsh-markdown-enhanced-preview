@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- 主题 CSS 不再覆盖字体族、字号、字重与行高（标题、正文、列表、表格、引用与行内代码），统一继承宿主 `MarkdownText` / markstream 的默认排版令牌，解决 Issue #8。
+
 ## [0.3.0] - 2026-12-21
 
 ### Added

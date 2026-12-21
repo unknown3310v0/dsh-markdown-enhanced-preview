@@ -1,11 +1,11 @@
 /**
  * Scoped CSS generator for One Markdown preview themes.
  *
- * Follows the exact scoping pattern verified in this DSH installation:
+ * Follows the scoping pattern verified in this DSH installation:
  * `.mep-document[data-mep-root][data-mep-theme="<id>"]` with `--om-*` custom
- * properties and targeted `!important` overrides so both DSH's `MarkdownText`
- * and `markstream-vue` are styled consistently without leaking outside the
- * document preview.
+ * properties. Themes only set colors, backgrounds, borders, and spacing;
+ * typography stays with DSH's `MarkdownText` and `markstream-vue` defaults so
+ * the host content font-size setting is respected.
  */
 import type { PreviewTheme } from './data'
 
@@ -109,24 +109,18 @@ export function buildThemeCss(theme: PreviewTheme): string {
     `${root} ::selection { background: ${selection}; }`,
     `${content} { max-width: 880px; margin: auto; overflow-wrap: anywhere; }`,
     `${content} :is(.mep-engine, .markstream-vue, p, li, td, th, blockquote) {`,
-    `  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", "Microsoft YaHei", sans-serif !important;`,
-    `  font-size: 16px !important;`,
-    `  line-height: 1.65 !important;`,
     `  color: var(--om-text) !important;`,
     `}`,
     `${content} :is(h1, h2, h3, h4, h5, h6) {`,
-    `  line-height: 1.3 !important;`,
-    `  font-weight: 600 !important;`,
     `  margin: 1.35em 0 0.6em !important;`,
-    `  font-family: inherit !important;`,
     `}`,
     `${content} :is(h1, h2) { padding-bottom: 0.3em; border-bottom: 1px solid var(--om-line) !important; }`,
-    `${content} h1 { color: var(--om-h1) !important; font-size: 2em !important; }`,
-    `${content} h2 { color: var(--om-h2) !important; font-size: 1.5em !important; }`,
-    `${content} h3 { color: var(--om-h3) !important; font-size: 1.25em !important; }`,
-    `${content} h4 { color: var(--om-h4) !important; font-size: 1em !important; }`,
-    `${content} h5 { color: var(--om-h5) !important; font-size: 0.875em !important; }`,
-    `${content} h6 { color: var(--om-h6) !important; font-size: 0.85em !important; }`,
+    `${content} h1 { color: var(--om-h1) !important; }`,
+    `${content} h2 { color: var(--om-h2) !important; }`,
+    `${content} h3 { color: var(--om-h3) !important; }`,
+    `${content} h4 { color: var(--om-h4) !important; }`,
+    `${content} h5 { color: var(--om-h5) !important; }`,
+    `${content} h6 { color: var(--om-h6) !important; }`,
     `${content} a:not([href*="dsh-citation"]) { color: var(--om-link) !important; }`,
     `${content} :is(strong, b) { color: var(--om-strong) !important; }`,
     `${content} :is(em, i) { color: var(--om-emph) !important; }`,
@@ -143,7 +137,6 @@ export function buildThemeCss(theme: PreviewTheme): string {
     `  background: var(--om-soft) !important;`,
     `  padding: 0.16em 0.4em;`,
     `  border-radius: 4px;`,
-    `  font-size: 0.9em;`,
     `}`,
     `${content} pre {`,
     `  background: var(--om-soft) !important;`,
