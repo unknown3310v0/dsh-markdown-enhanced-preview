@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { applyCitationLinks, rewriteLocalImages } from '../src/client/textTransform'
+import { applyCitationLinks, rewriteDshAnchorLinks, rewriteLocalImages } from '../src/client/textTransform'
 
 const tooltip = 'Open citation source'
 const missingTooltip = 'No citation source configured'
@@ -116,4 +116,34 @@ test('leaves external, data, unresolved, and fenced images untouched', () => {
 test('leaves inline code and regular links untouched', () => {
   const source = '`![alt](img/pic.png)` and [text](img/pic.png)'
   assert.equal(rewriteLocalImages(source, '/w/doc.md', 'http://localhost/'), source)
+})
+
+test('rewrites DSH in-page links to the absolute marker scheme', () => {
+  const out = rewriteDshAnchorLinks('[基础语法](#基础语法) and [mermaid](#mermaid-图表 "标题")')
+  assert.equal(
+    out,
+    '[基础语法](<dsh-markdown-anchor://heading/%E5%9F%BA%E7%A1%80%E8%AF%AD%E6%B3%95>) and [mermaid](<dsh-markdown-anchor://heading/mermaid-%E5%9B%BE%E8%A1%A8> "标题")',
+  )
+  assert.equal(
+    rewriteDshAnchorLinks('[x](<#基础语法>)'),
+    '[x](<dsh-markdown-anchor://heading/%E5%9F%BA%E7%A1%80%E8%AF%AD%E6%B3%95>)',
+  )
+  assert.equal(
+    rewriteDshAnchorLinks('[ref]: #基础语法 "标题"'),
+    '[ref]: <dsh-markdown-anchor://heading/%E5%9F%BA%E7%A1%80%E8%AF%AD%E6%B3%95> "标题"',
+  )
+})
+
+test('leaves images, external links, and code literal in DSH anchor rewriting', () => {
+  const cases = [
+    '![alt](#基础语法)',
+    '[external](https://example.com/#section)',
+    '[relative](docs/a.md#section)',
+    '`[x](#基础语法)`',
+  ]
+  for (const source of cases) {
+    assert.equal(rewriteDshAnchorLinks(source), source)
+  }
+  const fenced = ['```md', '[x](#基础语法)', '```'].join('\n')
+  assert.equal(rewriteDshAnchorLinks(fenced), fenced)
 })

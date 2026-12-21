@@ -16,7 +16,7 @@ import { createPortal } from 'react-dom'
 import { useHostTheme } from './theme'
 import { extractCitationSources, splitFrontmatter } from './frontmatter'
 import { FrontmatterBox } from './frontmatterView'
-import { applyCitationLinks, rewriteLocalImages } from './textTransform'
+import { applyCitationLinks, rewriteDshAnchorLinks, rewriteLocalImages } from './textTransform'
 import { DshEngine } from './DshEngine'
 import { MarkstreamEngine } from './MarkstreamEngine'
 import { EngineErrorBoundary } from './EngineErrorBoundary'
@@ -24,7 +24,7 @@ import { getPrimitives, getPrimitivesFailure } from './primitives'
 import { useEngine } from './preferences'
 import { useEffectiveThemeId } from './themePreferences'
 import { buildThemeCss, getThemeById, THEME_STYLE_ID } from './themes'
-import { findHeadingIndexByHash, pickActiveHeadingIndex } from './toc'
+import { dshAnchorHash, findHeadingIndexByHash, pickActiveHeadingIndex } from './toc'
 import type { Translator } from './types'
 
 type ResourceSnapshot = { value?: { absolutePath?: string } }
@@ -104,6 +104,7 @@ export function DocumentBody({ content, resourceAddress, useResource, t }: Docum
     () => rewriteLocalImages(transformed, absolutePath, baseUri),
     [transformed, absolutePath, baseUri],
   )
+  const dshText = React.useMemo(() => rewriteDshAnchorLinks(transformed), [transformed])
 
   const contentRef = React.useRef<HTMLDivElement | null>(null)
   const [headings, setHeadings] = React.useState<HeadingItem[]>([])
@@ -279,7 +280,8 @@ export function DocumentBody({ content, resourceAddress, useResource, t }: Docum
         }
         return
       }
-      if (href.startsWith('#') && jumpToHash(href)) {
+      const hash = href.startsWith('#') ? href : dshAnchorHash(href)
+      if (hash !== null && jumpToHash(hash)) {
         event.preventDefault()
         return
       }
@@ -315,7 +317,7 @@ export function DocumentBody({ content, resourceAddress, useResource, t }: Docum
   const engineNode = effectiveEngine === 'dsh'
     ? (
       <EngineErrorBoundary key="dsh" fallback={dshFallback}>
-        <DshEngine text={transformed} streaming={streaming} dark={effectiveDark} absolutePath={absolutePath} t={t} />
+        <DshEngine text={dshText} streaming={streaming} dark={effectiveDark} absolutePath={absolutePath} t={t} />
       </EngineErrorBoundary>
     )
     : markstreamNode

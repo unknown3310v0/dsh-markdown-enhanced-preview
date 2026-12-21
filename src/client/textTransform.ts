@@ -8,6 +8,7 @@
  * image paths are rewritten for markstream-vue, which has no path-image hook.
  */
 import { markdownImageUrl } from './markdownImageUrl'
+import { dshAnchorDestination } from './toc'
 
 function mapLinesOutsideFences(text: string, fn: (line: string) => string): string {
   const lines = text.split('\n')
@@ -88,6 +89,41 @@ export function applyCitationLinks(text: string, options: CitationOptions): stri
       return `[${digits}](<${escapeDestination(destination)}> "${escapeTitle(title)}")`
     })
   }))
+}
+
+function rewriteInlineDshAnchorLinks(segment: string): string {
+  return segment.replace(
+    /(?<!!)\[((?:\\.|[^\]])+)\]\(\s*(?:<#([^>\s]+)>|#([^\s)"']+))(\s+(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'))?\s*\)/gu,
+    (match, label: string, angle: string | undefined, raw: string | undefined, title: string | undefined) => {
+      const fragment = angle ?? raw ?? ''
+      if (fragment === '') return match
+      return `[${label}](<${dshAnchorDestination(fragment)}>${title ?? ''})`
+    },
+  )
+}
+
+function rewriteDshAnchorDefinition(line: string): string {
+  return line.replace(
+    /^(\s{0,3}\[[^\]]+\]:\s*)(?:<#([^>\s]+)>|#([^\s"'()]+))(\s+.*)?$/u,
+    (match, prefix: string, angle: string | undefined, raw: string | undefined, suffix: string | undefined) => {
+      const fragment = angle ?? raw ?? ''
+      if (fragment === '') return match
+      return `${prefix}<${dshAnchorDestination(fragment)}>${suffix ?? ''}`
+    },
+  )
+}
+
+/**
+ * DSH MarkdownText removes relative `#heading` anchors before rendering, so
+ * inline links and reference definitions are rewritten to an absolute marker
+ * URL that the host accepts. markstream-vue keeps the original anchors.
+ */
+export function rewriteDshAnchorLinks(text: string): string {
+  return mapLinesOutsideFences(text, (line) => {
+    const definition = rewriteDshAnchorDefinition(line)
+    if (definition !== line) return definition
+    return mapOutsideInlineCode(line, rewriteInlineDshAnchorLinks)
+  })
 }
 
 function splitImageInner(inner: string): { destination: string; title: string } {

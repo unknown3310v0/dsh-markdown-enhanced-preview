@@ -211,6 +211,9 @@ export const CSS = `
   pointer-events: none;
 }
 .mep-toc-controls { position: relative; pointer-events: auto; }
+/* DSH drops relative hash links; the marker scheme re-enables them. Hide the
+ * host's external-link glyph on these internal anchors. */
+.mep-document a[href^="dsh-markdown-anchor://heading/"] > svg:first-child { display: none; }
 .mep-toc-toggle {
   display: inline-flex;
   align-items: center;

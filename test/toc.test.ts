@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
+  dshAnchorDestination,
+  dshAnchorHash,
   findHeadingIndexByHash,
   normalizeAnchorText,
   pickActiveHeadingIndex,
@@ -37,4 +39,12 @@ test('findHeadingIndexByHash resolves Chinese, encoded and slug anchors', () => 
   assert.equal(findHeadingIndexByHash('#不存在', titles), -1)
   assert.equal(findHeadingIndexByHash('#', titles), -1)
   assert.equal(findHeadingIndexByHash('#基础语法', ['基础语法', '基础语法']), 0)
+})
+
+test('DSH anchor markers round-trip fragments as absolute URLs', () => {
+  const href = dshAnchorDestination('Mermaid 图表')
+  assert.match(href, /^dsh-markdown-anchor:\/\/heading\//u)
+  assert.equal(new URL(href).protocol, 'dsh-markdown-anchor:')
+  assert.equal(dshAnchorHash(href), '#Mermaid 图表')
+  assert.equal(dshAnchorHash('https://example.com'), null)
 })
