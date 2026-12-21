@@ -24,7 +24,7 @@ import { getPrimitives, getPrimitivesFailure } from './primitives'
 import { useEngine } from './preferences'
 import { useEffectiveThemeId } from './themePreferences'
 import { buildThemeCss, getThemeById, THEME_STYLE_ID } from './themes'
-import { pickActiveHeadingIndex } from './toc'
+import { findHeadingIndexByHash, pickActiveHeadingIndex } from './toc'
 import type { Translator } from './types'
 
 type ResourceSnapshot = { value?: { absolutePath?: string } }
@@ -195,7 +195,7 @@ export function DocumentBody({ content, resourceAddress, useResource, t }: Docum
     }
   }, [lightboxSrc])
 
-  const jumpToHeading = React.useCallback((heading: HeadingItem): void => {
+  const scrollToHeading = React.useCallback((heading: HeadingItem): void => {
     const element = heading.element
     if (element.isConnected) {
       const scroller = contentRef.current?.closest('[data-textpreview-body]') as HTMLElement | null
@@ -208,8 +208,40 @@ export function DocumentBody({ content, resourceAddress, useResource, t }: Docum
         element.scrollIntoView({ block: 'start', behavior: 'smooth' })
       }
     }
-    setTocOpen(false)
   }, [])
+
+  const jumpToHeading = React.useCallback((heading: HeadingItem): void => {
+    scrollToHeading(heading)
+    setTocOpen(false)
+  }, [scrollToHeading])
+
+  const jumpToHash = React.useCallback((hash: string): boolean => {
+    const titles = headings.map(item => item.title)
+    let index = findHeadingIndexByHash(hash, titles)
+
+    if (index === -1) {
+      const raw = hash.replace(/^#/u, '').trim()
+      let decoded = raw
+      try {
+        decoded = decodeURIComponent(raw)
+      } catch {
+        // Keep the raw fragment when decoding fails.
+      }
+      index = headings.findIndex((item) => {
+        const element = item.element
+        const name = element.getAttribute('name')
+        return element.id === decoded
+          || element.id === raw
+          || name === decoded
+          || name === raw
+      })
+    }
+
+    const heading = index >= 0 ? headings[index] : undefined
+    if (heading === undefined) return false
+    scrollToHeading(heading)
+    return true
+  }, [headings, scrollToHeading])
 
   const handleClick = (event: React.MouseEvent<HTMLDivElement>): void => {
     const target = event.target instanceof Element ? event.target : null
@@ -234,7 +266,8 @@ export function DocumentBody({ content, resourceAddress, useResource, t }: Docum
 
     const anchor = target.closest('a')
     if (anchor !== null && root.contains(anchor)) {
-      const match = /dsh-citation=(\d+)/u.exec(anchor.getAttribute('href') ?? '')
+      const href = anchor.getAttribute('href') ?? ''
+      const match = /dsh-citation=(\d+)/u.exec(href)
       if (match !== null) {
         event.preventDefault()
         event.stopPropagation()
@@ -244,6 +277,10 @@ export function DocumentBody({ content, resourceAddress, useResource, t }: Docum
         } else {
           showToast(t('citation.missing'))
         }
+        return
+      }
+      if (href.startsWith('#') && jumpToHash(href)) {
+        event.preventDefault()
         return
       }
     }

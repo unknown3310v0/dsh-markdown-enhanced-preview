@@ -38,7 +38,7 @@ dsh plugin --profile <profile> add /path/to/dsh-markdown-enhanced-preview
 
 - **默认 DSH 渲染**：正文使用宿主 `MarkdownText`，GFM、KaTeX、代码高亮、frontmatter 与本地图片解析与内置 Markdown 预览一致。
 - **图表 fence**：`mermaid` 与 `plantuml` / `puml` 代码块渲染成图；Mermaid 在没有可用宿主/插件运行时时会使用插件自带的同源兜底；不使用 CDN，失败时显示源码和原因。
-- **标题目录**：预览顶部提供可展开的目录，点击跳转；目录会随正文滚动高亮当前章节。
+- **标题目录**：预览顶部提供可展开的目录，点击跳转；目录会随正文滚动高亮当前章节。正文中手写的 `[文字](#标题)` 锚点链接同样支持点击滚动。
 - **Citation 按钮**：`[citation:N]` 渲染为圆圈引用按钮，点击打开来源。
 - **图片灯箱**：点击独立图片放大查看，`Esc` 关闭并返回原焦点。
 - **Frontmatter 字段**：按 YAML 语法树显示顶层字段，保留 `1.0`、大整数等原始写法；非法 YAML 原样显示。

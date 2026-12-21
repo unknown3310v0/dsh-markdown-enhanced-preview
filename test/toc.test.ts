@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { pickActiveHeadingIndex, TOC_ACTIVE_THRESHOLD } from '../src/client/toc'
+import {
+  findHeadingIndexByHash,
+  normalizeAnchorText,
+  pickActiveHeadingIndex,
+  TOC_ACTIVE_THRESHOLD,
+} from '../src/client/toc'
 
 test('pickActiveHeadingIndex follows the reference 100px threshold', () => {
   assert.equal(TOC_ACTIVE_THRESHOLD, 100)
@@ -16,4 +21,20 @@ test('pickActiveHeadingIndex handles the scroll bottom and missing headings', ()
   assert.equal(pickActiveHeadingIndex([-200, 50, 300], { atBottom: true }), 2)
   assert.equal(pickActiveHeadingIndex([-200, Number.NaN, 50]), 2)
   assert.equal(pickActiveHeadingIndex([Number.NaN], { atBottom: true }), -1)
+})
+
+test('normalizeAnchorText matches the editor outline normalization', () => {
+  assert.equal(normalizeAnchorText(' Mermaid 图表 '), 'mermaid-图表')
+  assert.equal(normalizeAnchorText('## 基础语法'), '基础语法')
+})
+
+test('findHeadingIndexByHash resolves Chinese, encoded and slug anchors', () => {
+  const titles = ['基础语法', 'Mermaid 图表', '引用与分割线']
+  assert.equal(findHeadingIndexByHash('#基础语法', titles), 0)
+  assert.equal(findHeadingIndexByHash('#mermaid-图表', titles), 1)
+  assert.equal(findHeadingIndexByHash('#mermaid%20图表', titles), 1)
+  assert.equal(findHeadingIndexByHash('#%E5%9F%BA%E7%A1%80%E8%AF%AD%E6%B3%95', titles), 0)
+  assert.equal(findHeadingIndexByHash('#不存在', titles), -1)
+  assert.equal(findHeadingIndexByHash('#', titles), -1)
+  assert.equal(findHeadingIndexByHash('#基础语法', ['基础语法', '基础语法']), 0)
 })
