@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Markdown 增强预览",
-    "description": "增强右侧栏的 Markdown 文件预览：默认沿用 DSH 渲染，增加 Mermaid / PlantUML 图表、标题目录、Citation 按钮与图片灯箱，并可一键切换到 markstream-vue 基础渲染。在右侧栏打开任意 .md / .markdown 文件即可使用，查看器默认选中「Markdown（增强）」，内置 Markdown 仍可选用。Mermaid 优先使用页面或 Mermaid 插件已有的运行时，缺失时使用本插件内置的同源兜底；PlantUML 需要渲染代理。图表失败时会显示源码与原因；插件不修改源文件。",
+    "description": "增强右侧栏的 Markdown 文件预览：默认沿用 DSH 渲染，增加 Mermaid / PlantUML 图表、标题目录、Citation 按钮与图片灯箱，并可一键切换到 markstream-vue 基础渲染。在右侧栏打开任意 .md / .markdown 文件即可使用，查看器默认选中「Markdown（增强）」，内置 Markdown 仍可选用。Mermaid 优先使用页面或 Mermaid 插件已有的运行时，缺失时使用本插件内置的同源兜底；PlantUML 需要渲染代理。工具栏调色盘可为亮色/暗色模式分别选择预览主题，并支持悬停预览。图表失败时会显示源码与原因；插件不修改源文件。",
     "detail": "docs/DETAIL.md"
   }
 }

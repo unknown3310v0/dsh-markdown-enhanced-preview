@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Markdown enhanced preview",
-    "description": "Enhances the right-sidebar Markdown preview: DSH rendering by default, plus Mermaid and PlantUML diagrams, an outline, citation buttons, an image lightbox, and a one-click switch to the markstream-vue base renderer. Open any .md or .markdown file in the right sidebar; the viewer defaults to Markdown (enhanced) and the built-in Markdown stays selectable. Mermaid uses an existing host or plugin runtime and falls back to a same-origin runtime bundled with this plugin; PlantUML needs its render proxy. Failed diagrams show the source and the reason. The plugin never modifies the source file.",
+    "description": "Enhances the right-sidebar Markdown preview: DSH rendering by default, plus Mermaid and PlantUML diagrams, an outline, citation buttons, an image lightbox, and a one-click switch to the markstream-vue base renderer. Open any .md or .markdown file in the right sidebar; the viewer defaults to Markdown (enhanced) and the built-in Markdown stays selectable. Mermaid uses an existing host or plugin runtime and falls back to a same-origin runtime bundled with this plugin; PlantUML needs its render proxy. A toolbar palette offers separate light and dark preview themes with hover preview. Failed diagrams show the source and the reason. The plugin never modifies the source file.",
     "detail": "docs/DETAIL.en.md"
   }
 }

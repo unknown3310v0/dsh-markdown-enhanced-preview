@@ -32,6 +32,14 @@ export const zh = {
   'diagram.plantuml.alt': 'PlantUML 图表',
   'image.close': '关闭',
   'image.dialog': '图片预览',
+  'theme.buttonAria': '选择预览主题',
+  'theme.buttonTitle': '预览主题（亮色 / 暗色）',
+  'theme.panelTitle': '预览主题',
+  'theme.modeLabel': '主题模式',
+  'theme.light': '亮色',
+  'theme.dark': '暗色',
+  'theme.default': '跟随默认',
+  'theme.hint': '悬停预览效果，点击固定主题',
 }
 
 export type MarkdownPreviewMessageKey = keyof typeof zh
@@ -68,4 +76,12 @@ export const en: Record<MarkdownPreviewMessageKey, string> = {
   'diagram.plantuml.alt': 'PlantUML diagram',
   'image.close': 'Close',
   'image.dialog': 'Image preview',
+  'theme.buttonAria': 'Choose preview theme',
+  'theme.buttonTitle': 'Preview theme (light / dark)',
+  'theme.panelTitle': 'Preview theme',
+  'theme.modeLabel': 'Theme mode',
+  'theme.light': 'Light',
+  'theme.dark': 'Dark',
+  'theme.default': 'Follow default',
+  'theme.hint': 'Hover to preview, click to apply',
 }

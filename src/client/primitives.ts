@@ -14,6 +14,8 @@ type Primitives = {
   MarkdownDelegateProvider: unknown
   FenceCodeBlock: unknown
   FenceMathBlock: unknown
+  MenuSurface?: unknown
+  SegmentedControl?: unknown
 }
 
 declare const require: ((id: string) => unknown) | undefined
@@ -41,6 +43,8 @@ export function getPrimitives(): Primitives | null {
       MarkdownDelegateProvider: found.MarkdownDelegateProvider,
       FenceCodeBlock: found.FenceCodeBlock,
       FenceMathBlock: found.FenceMathBlock,
+      MenuSurface: found.MenuSurface,
+      SegmentedControl: found.SegmentedControl,
     }
     return cached
   } catch (error) {

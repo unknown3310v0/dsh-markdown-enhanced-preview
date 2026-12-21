@@ -49,6 +49,9 @@ src/client/primitives.ts      运行时读取宿主 Markdown 导出
 src/client/frontmatter.ts / frontmatterFields.ts / frontmatterView.tsx
 src/client/textTransform.ts   citation 链接化、本地图片重写
 src/client/markdownImageUrl.ts /api/file 本地图片 URL 解析
+src/client/ThemePicker.tsx    主题选择器弹层
+src/client/themePreferences.ts 亮/暗主题偏好与临时预览
+src/client/themes/            32 套主题数据、作用域 CSS 生成
 src/client/locales.ts / styles.ts / preferences.ts / theme.ts / types.ts
 scripts/test.mjs              用 esbuild 打包测试后运行 node --test
 scripts/check.mjs             仓库与 npm 包预检
@@ -64,6 +67,7 @@ locale/                       插件标题、描述、详情页声明
 - 注册 `documentPreviews` 元数据，并在 keyed slot `sidebar.right.tab.document`（正文）与 `sidebar.right.tab.document.action`（工具栏）注册同一 renderer id。
 - 正文接收宿主传入的 `content`、`resourceAddress`、`useResource`；文件读取、分页、刷新、tab 与滚动容器由宿主文档预览负责。
 - 宿主 Markdown 能力通过 `dsh.client.inject` 声明，并在运行时从页面模块表读取 `@deepseek-ai/dsh-client-ui-primitives` 的 `MarkdownText`、`MarkdownDelegateProvider`、`FenceCodeBlock`、`FenceMathBlock`。不要静态 import 宿主 Client 包，也不要复制一份 React。
+- 主题选择器优先复用宿主 primitives 的 `MenuSurface` 与 `SegmentedControl`；使用时必须提供稳定的 `id` 并正确关联 tab / tabpanel，其它环境使用内置降级控件。主题 CSS 必须限定在 `.mep-document[data-mep-root][data-mep-theme]` 作用域内，不污染宿主界面。
 - Host 半在 `webServer` 可用时注册精确路由 `/dsh-markdown-enhanced-preview/vendor/mermaid.js`，只接受 GET/HEAD，并通过 effect 随插件卸载清理。客户端优先复用 `window.mermaid` 或 `/nebula-mermaid/vendor/mermaid.js`，最后才请求本插件路由；路由改动需同步客户端 URL 常量并保留 `apply()` 测试。运行时文件从 `mermaid/dist/mermaid.min.js` 读取，不要打进 `lib/client.js`。
 - 图标、详情页、locale 的约束见[文档规范](#文档规范)；`npm run check` 会检查其中可机械验证的部分。
 
@@ -73,6 +77,7 @@ locale/                       插件标题、描述、详情页声明
 
 - 测试位于 `test/*.test.ts`，使用 `node:test`；`scripts/test.mjs` 用 esbuild 打包后运行。
 - 纯逻辑改动必须补回归测试，尤其是 frontmatter 拆分、引用来源提取、citation 链接化、本地图片 URL、PlantUML 字体注入等模块。
+- 主题数据与 `buildThemeCss` 的改动需要验证全部主题的色板值、唯一 id、作用域 CSS 与偏好优先级。
 - Host 路由改动需要覆盖 GET/HEAD、gzip、ETag/304、405，以及 `apply()` 对 `webServer` 的注入注册与清理。
 - `npm run check` 还会验证：清单字段与导出文件、`cordis.patch.yml` 行、locale 元数据与详情页、README 相对文件链接、图标/图片限制、构建产物标记，以及 `npm pack` 的实际文件列表。
 
@@ -86,6 +91,7 @@ locale/                       插件标题、描述、详情页声明
 - 标题目录在初始渲染、流式更新和切换基础渲染器后都能跳转到正确标题；
 - Citation 来源来自 frontmatter 与文末引用章节，缺失来源时有提示；
 - 图片灯箱可用，`Esc` 可关闭并恢复焦点；
+- 主题选择器可用：调色盘打开、亮/暗分别保存、悬停/聚焦临时预览、方向键切换、选择与 `Esc` 后焦点回到调色盘按钮；缺少宿主 `MenuSurface` / `SegmentedControl` 时降级控件可用；
 - Frontmatter 的 `1.0`、大整数、列表与非法 YAML 的显示符合预期；
 - DSH 渲染与 markstream 两种模式、明暗主题都正常；宿主接口不可用/抛错时回退可用。
 
@@ -165,6 +171,7 @@ NPM_OTP=123456 ./scripts/publish-npm.sh   # 账号要求 2FA 时传入一次性�
 - `locale/en.json` 与 `locale/zh.json` 都提供 `meta.title`、`meta.description`；`meta.detail` 指向 `docs/` 下的 Markdown。
 - `docs/DETAIL.md` / `docs/DETAIL.en.md` 各恰好一行 Markdown 图片，图片与文档放在同一目录，alt 文本要描述实际内容。详情图、图标和文案改动后检查中英文详情页。
 - 图标必须自包含、可辨认可，SVG 不包含脚本、事件属性、`<style>`、动画、`<image>` 或 `foreignObject`；详情图不超过 5 MiB，图标不超过 256 KiB。
+- 主题色板或主题文件若来自第三方应用或主题集合，必须注明来源、许可证与归属；无法确认再分发许可的主题不得合入。
 - 公开文档不要写内网 registry、内部主机名、个人绝对路径或本机环境说明。
 
 ## 插件市场条目维护

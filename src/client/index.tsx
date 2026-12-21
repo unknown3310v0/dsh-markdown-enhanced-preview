@@ -15,6 +15,7 @@ import { DocumentActions } from './DocumentActions'
 import { DocumentBody } from './DocumentBody'
 import { en, zh } from './locales'
 import { CSS, MARKSTREAM_STYLE_ID, STYLE_ID } from './styles'
+import { THEME_STYLE_ID } from './themes'
 
 export const name = 'dsh-markdown-enhanced-preview'
 export const inject = ['slots', 'documentPreviews', 'locale']
@@ -62,6 +63,7 @@ function ensureStyles(): () => void {
   }
   return () => {
     for (const tag of created) tag.remove()
+    document.getElementById(THEME_STYLE_ID)?.remove()
   }
 }
 

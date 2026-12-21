@@ -22,6 +22,8 @@ import { MarkstreamEngine } from './MarkstreamEngine'
 import { EngineErrorBoundary } from './EngineErrorBoundary'
 import { getPrimitives, getPrimitivesFailure } from './primitives'
 import { useEngine } from './preferences'
+import { useEffectiveThemeId } from './themePreferences'
+import { buildThemeCss, getThemeById, THEME_STYLE_ID } from './themes'
 import type { Translator } from './types'
 
 type ResourceSnapshot = { value?: { absolutePath?: string } }
@@ -62,10 +64,29 @@ export function DocumentBody({ content, resourceAddress, useResource, t }: Docum
   const streaming = content.kind !== 'text' || content.eof !== true
 
   const dark = useHostTheme()
+  const effectiveThemeId = useEffectiveThemeId(dark)
+  const activeTheme = React.useMemo(() => getThemeById(effectiveThemeId), [effectiveThemeId])
+  const effectiveDark = activeTheme !== undefined ? activeTheme.mode === 'dark' : dark
   const engine = useEngine()
   const primitives = getPrimitives()
   const dshAvailable = primitives !== null
   const effectiveEngine = engine === 'dsh' && dshAvailable ? 'dsh' : 'markstream'
+
+  React.useEffect(() => {
+    if (typeof document === 'undefined') return
+    let styleTag = document.getElementById(THEME_STYLE_ID) as HTMLStyleElement | null
+    if (activeTheme === undefined) {
+      if (styleTag !== null) styleTag.textContent = ''
+      return
+    }
+    if (styleTag === null) {
+      styleTag = document.createElement('style')
+      styleTag.id = THEME_STYLE_ID
+      styleTag.dataset.plugin = 'dsh-markdown-enhanced-preview'
+      document.head.appendChild(styleTag)
+    }
+    styleTag.textContent = buildThemeCss(activeTheme)
+  }, [activeTheme])
 
   const frontmatter = React.useMemo(() => splitFrontmatter(text), [text])
   const sources = React.useMemo(() => extractCitationSources(text, frontmatter), [text, frontmatter])
@@ -203,7 +224,7 @@ export function DocumentBody({ content, resourceAddress, useResource, t }: Docum
   if (content.kind !== 'text') return null
 
   const markstreamNode = (
-    <MarkstreamEngine text={markstreamText} streaming={streaming} dark={dark} t={t} />
+    <MarkstreamEngine text={markstreamText} streaming={streaming} dark={effectiveDark} t={t} />
   )
   const dshFallback = (
     <>
@@ -216,13 +237,19 @@ export function DocumentBody({ content, resourceAddress, useResource, t }: Docum
   const engineNode = effectiveEngine === 'dsh'
     ? (
       <EngineErrorBoundary key="dsh" fallback={dshFallback}>
-        <DshEngine text={transformed} streaming={streaming} dark={dark} absolutePath={absolutePath} t={t} />
+        <DshEngine text={transformed} streaming={streaming} dark={effectiveDark} absolutePath={absolutePath} t={t} />
       </EngineErrorBoundary>
     )
     : markstreamNode
 
   return (
-    <div className="mep-document" data-mep-root onClick={handleClick} onKeyDown={handleKeyDown}>
+    <div
+      className="mep-document"
+      data-mep-root
+      data-mep-theme={activeTheme?.id}
+      onClick={handleClick}
+      onKeyDown={handleKeyDown}
+    >
       {engine === 'dsh' && !dshAvailable
         ? (
           <div className="mep-engine-note" role="status">

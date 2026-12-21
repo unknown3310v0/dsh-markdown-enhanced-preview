@@ -32,6 +32,8 @@ dsh plugin --profile <profile> add /path/to/dsh-markdown-enhanced-preview
 
 预览工具栏上的按钮在 `DSH 渲染` 与 `markstream` 之间切换基础渲染器，偏好保存在浏览器本地，所有打开的 Markdown 预览共用。
 
+工具栏的调色盘按钮打开预览主题选择器：亮色与暗色模式分别保存主题，默认均为「跟随默认」；悬停或键盘聚焦可临时预览，点击固定选择。
+
 ### 功能
 
 - **默认 DSH 渲染**：正文使用宿主 `MarkdownText`，GFM、KaTeX、代码高亮、frontmatter 与本地图片解析与内置 Markdown 预览一致。
@@ -41,6 +43,7 @@ dsh plugin --profile <profile> add /path/to/dsh-markdown-enhanced-preview
 - **图片灯箱**：点击独立图片放大查看，`Esc` 关闭并返回原焦点。
 - **Frontmatter 字段**：按 YAML 语法树显示顶层字段，保留 `1.0`、大整数等原始写法；非法 YAML 原样显示。
 - **失败降级**：宿主渲染接口缺失或渲染异常时回退到 markstream-vue，并显示原因。
+- **预览主题**：工具栏调色盘提供 32 套亮/暗色主题（11 套亮色 + 21 套暗色），默认跟随宿主样式；悬停/聚焦临时预览，选择结果按亮/暗模式分别存入本地。
 
 ### 引用来源格式
 
@@ -86,6 +89,8 @@ frontmatter 中的 `citations` / `sources` / `references` / `citation` 可以是
 - markstream 模式由 markstream-vue 解析和渲染，与 DSH 渲染在边界语法、引用/脚注细节上可能存在差异；本地图片路径由插件预先重写成 `/api/file` URL。该模式没有打包 `stream-diffs`，代码块使用其轻量回退渲染；需要完整代码高亮与复制/换行工具条时请用默认 DSH 引擎。
 - 不写入源文件；文件加载、分页、自动刷新和 tab 状态仍由宿主文档预览负责。
 - 引擎偏好只保存在浏览器本地；换浏览器或清理站点数据后会回到默认 DSH 渲染。
+- 主题偏好是全局设置，所有打开的 Markdown 预览共用同一主题；悬停预览是临时状态，不写入本地存储。
+- 主题选择器优先复用宿主 `MenuSurface` / `SegmentedControl`，宿主不提供这些导出时使用内置控件。
 - 自动化检查覆盖纯逻辑、构建与包内容；**界面视觉与交互没有浏览器自动化测试**，发版前需按贡献指南人工验收。
 
 ## 排障

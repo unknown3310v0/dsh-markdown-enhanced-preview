@@ -6,6 +6,7 @@
 import * as React from 'react'
 import { engineLabelKey, setEngine, useEngine } from './preferences'
 import { getPrimitives } from './primitives'
+import { ThemePicker } from './ThemePicker'
 import type { Translator } from './types'
 
 export function DocumentActions({ t }: { t: Translator }): React.ReactElement {
@@ -17,17 +18,20 @@ export function DocumentActions({ t }: { t: Translator }): React.ReactElement {
   if (!dshAvailable) {
     const unavailable = t('engine.unavailable', { current: currentLabel })
     return (
-      <button
-        type="button"
-        className="mep-tool"
-        data-mep-engine-toggle
-        data-engine={effectiveEngine}
-        disabled
-        aria-label={unavailable}
-        title={unavailable}
-      >
-        {currentLabel}
-      </button>
+      <div className="mep-toolbar">
+        <ThemePicker t={t} />
+        <button
+          type="button"
+          className="mep-tool"
+          data-mep-engine-toggle
+          data-engine={effectiveEngine}
+          disabled
+          aria-label={unavailable}
+          title={unavailable}
+        >
+          {currentLabel}
+        </button>
+      </div>
     )
   }
 
@@ -35,16 +39,19 @@ export function DocumentActions({ t }: { t: Translator }): React.ReactElement {
   const nextLabel = t(engineLabelKey(next))
 
   return (
-    <button
-      type="button"
-      className="mep-tool"
-      data-mep-engine-toggle
-      data-engine={effectiveEngine}
-      aria-label={t('engine.switchAria', { current: currentLabel, next: nextLabel })}
-      title={t('engine.tooltip', { current: currentLabel, next: nextLabel })}
-      onClick={() => setEngine(next)}
-    >
-      {currentLabel}
-    </button>
+    <div className="mep-toolbar">
+      <ThemePicker t={t} />
+      <button
+        type="button"
+        className="mep-tool"
+        data-mep-engine-toggle
+        data-engine={effectiveEngine}
+        aria-label={t('engine.switchAria', { current: currentLabel, next: nextLabel })}
+        title={t('engine.tooltip', { current: currentLabel, next: nextLabel })}
+        onClick={() => setEngine(next)}
+      >
+        {currentLabel}
+      </button>
+    </div>
   )
 }
