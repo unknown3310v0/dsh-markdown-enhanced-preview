@@ -67,6 +67,14 @@ test('all themes have valid palette values and scoped CSS', () => {
   }
 })
 
+test('theme CSS leaves typography to the host markdown renderer', () => {
+  for (const theme of THEMES) {
+    const css = buildThemeCss(theme)
+    assert.doesNotMatch(css, /\bfont(?:-family|-size|-weight)?\s*:/iu)
+    assert.doesNotMatch(css, /\bline-height\s*:/iu)
+  }
+})
+
 test('resolveEffectiveThemeId prioritizes transient hover preview over saved choices', () => {
   const saved = { light: 'solarized-light', dark: 'dracula', preview: null }
   assert.equal(resolveEffectiveThemeId(saved, false), 'solarized-light')
