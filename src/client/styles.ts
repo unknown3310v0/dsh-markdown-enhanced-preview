@@ -268,7 +268,6 @@ export const CSS = `
   background: var(--dsw-alias-bg-layer-2);
   color: var(--dsw-alias-label-primary);
   font-weight: 600;
-  box-shadow: inset 2px 0 0 var(--dsw-alias-brand-primary);
 }
 
 /* ---------- frontmatter ---------- */
