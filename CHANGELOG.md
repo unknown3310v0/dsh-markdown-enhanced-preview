@@ -4,6 +4,13 @@
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-23
+
+### Fixed
+
+- 修正 `package-lock.json` 中 `semver` 的解析地址，固定为公共 `https://registry.npmjs.org/`，确保 GitHub Actions 的 `npm ci` 可运行。
+- 仓库与发布物中不再包含内部 registry 域名；预检规则改为泛化匹配内部域名。
+
 ## [0.7.0] - 2026-12-23
 
 ### Added

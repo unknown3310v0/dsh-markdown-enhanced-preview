@@ -172,7 +172,7 @@ if (!exists(changelogPath)) {
 const publicDocs = ['README.md', 'CONTRIBUTING.md', 'CHANGELOG.md', 'docs/DETAIL.md', 'docs/DETAIL.en.md']
   .filter(exists)
 for (const doc of publicDocs) {
-  check(!/artxa\.zte\.com\.cn|gerrit\.zte\.com\.cn|@zte\.com\.cn|公司镜像|本机默认/u.test(read(doc)),
+  check(!/\.zte\.com\.cn|公司镜像|本机默认/u.test(read(doc)),
     `public document has no internal environment details: ${doc}`)
 }
 
