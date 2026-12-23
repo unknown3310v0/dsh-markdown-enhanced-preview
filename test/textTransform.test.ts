@@ -134,6 +134,18 @@ test('rewrites DSH in-page links to the absolute marker scheme', () => {
   )
 })
 
+test('rewrites anchors and citations in CRLF documents', () => {
+  const link = `[1](<https://example.com/a#dsh-citation=1> "${tooltip}")`
+  assert.equal(
+    applyCitationLinks('See [citation:1].\r\n', { sources: ['https://example.com/a'], tooltip, missingTooltip }),
+    `See ${link}.\n`,
+  )
+  assert.equal(
+    rewriteDshAnchorLinks('[ref]: #基础语法 "标题"\r\n'),
+    '[ref]: <dsh-markdown-anchor://heading/%E5%9F%BA%E7%A1%80%E8%AF%AD%E6%B3%95> "标题"\n',
+  )
+})
+
 test('leaves images, external links, and code literal in DSH anchor rewriting', () => {
   const cases = [
     '![alt](#基础语法)',
@@ -146,4 +158,31 @@ test('leaves images, external links, and code literal in DSH anchor rewriting', 
   }
   const fenced = ['```md', '[x](#基础语法)', '```'].join('\n')
   assert.equal(rewriteDshAnchorLinks(fenced), fenced)
+})
+
+test('leaves citation syntax inside HTML attributes and raw-text elements alone', () => {
+  const source = '<a title="[citation:1]">x [citation:1]</a> and <pre>[citation:1]</pre> [citation:1]'
+  const out = applyCitationLinks(source, {
+    sources: ['https://example.com/a'],
+    tooltip,
+    missingTooltip,
+  })
+  const link = `[1](<https://example.com/a#dsh-citation=1> "${tooltip}")`
+  assert.equal(out, `<a title="[citation:1]">x ${link}</a> and <pre>[citation:1]</pre> ${link}`)
+})
+
+test('leaves anchor links inside HTML attributes alone while rewriting visible text', () => {
+  const source = '<a title="[x](#s)">[y](#t)</a> and [z](#u)'
+  assert.equal(
+    rewriteDshAnchorLinks(source),
+    '<a title="[x](#s)">[y](<dsh-markdown-anchor://heading/t>)</a> and [z](<dsh-markdown-anchor://heading/u>)',
+  )
+})
+
+test('leaves local image syntax inside raw pre/code alone', () => {
+  const source = '<pre>![a](img/a.png)</pre> ![b](img/b.png)'
+  assert.equal(
+    rewriteLocalImages(source, '/w/doc.md', 'http://localhost/'),
+    '<pre>![a](img/a.png)</pre> ![b](<http://localhost/api/file?path=%2Fw%2Fimg%2Fb.png>)',
+  )
 })

@@ -112,20 +112,41 @@ type WebServerLike = {
 
 type HostContext = {
   inject?: (services: string[], callback: (ctx: HostContext) => void) => void
-  reflect?: { get: (name: string) => WebServerLike | undefined }
+  reflect?: { get?: (name: string) => WebServerLike | undefined }
   effect?: (fn: () => void | (() => void), label?: string) => void
+  webServer?: WebServerLike
+}
+
+function resolveWebServer(ctx: HostContext): WebServerLike | undefined {
+  // The service is exposed directly by current Cordis contexts; the reflected
+  // lookup remains as a fallback for older DSH releases.
+  return ctx.webServer ?? ctx.reflect?.get?.('webServer')
+}
+
+function registerMermaidRoute(webCtx: HostContext, resolved?: WebServerLike): boolean {
+  const webServer = resolved ?? resolveWebServer(webCtx)
+  if (webServer === undefined) return false
+  const mount = (): (() => void) => webServer.register({
+    kind: 'exact',
+    path: MERMAID_ROUTE_PATH,
+    handler: (req, res) => serveMermaidAsset(req, res),
+  })
+  if (typeof webCtx.effect === 'function') {
+    webCtx.effect(mount, 'markdown-preview: mermaid asset route')
+    return true
+  }
+  mount()
+  return true
 }
 
 export function apply(ctx: HostContext): void {
   console.log('[dsh-markdown-enhanced-preview] host half loaded')
-  if (typeof ctx.inject !== 'function') return
-  ctx.inject(['webServer'], (webCtx) => {
-    const webServer = webCtx.reflect?.get('webServer')
-    if (webServer === undefined || typeof webCtx.effect !== 'function') return
-    webCtx.effect(() => webServer.register({
-      kind: 'exact',
-      path: MERMAID_ROUTE_PATH,
-      handler: (req, res) => serveMermaidAsset(req, res),
-    }), 'markdown-preview: mermaid asset route')
-  })
+  if (typeof ctx.inject === 'function') {
+    ctx.inject(['webServer'], (webCtx) => {
+      registerMermaidRoute(webCtx)
+    })
+    return
+  }
+  // Older hosts may expose the service directly without an inject helper.
+  registerMermaidRoute(ctx, resolveWebServer(ctx))
 }

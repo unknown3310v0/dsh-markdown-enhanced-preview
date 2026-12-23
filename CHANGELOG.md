@@ -4,6 +4,37 @@
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-23
+
+### Added
+
+- 扩展 DSH 兼容范围到 0.2.x（自 `0.2.0-rc.1`）与 0.3.x（自 `0.3.0-rc.1`），并更新 `engines.dsh` 的预发布版本联合范围。
+- 宿主 `dsh-client-ui-primitives` 同时尝试包根与 `/client` 说明符，兼容 DSH 0.2.3 的客户端包动态化迁移。
+- DSH 引擎将 `FenceCodeBlock` / `FenceMathBlock` 视为可选导出，缺失时使用轻量代码块占位；DSH 0.2.0 / 0.2.1 缺少 `renderCode` 委托时自动回退 markstream-vue。
+- Host 半区同时支持直接 `webServer` 服务与 `reflect.get('webServer')` 读取，兼容不同 Cordis 版本。
+
+### Changed
+
+- 预览正文在宿主不提供 `useResource` 标准 Hook 时仍可渲染，不再因可选标准 prop 变化而崩溃。
+
+## [0.6.0] - 2026-12-22
+
+### Added
+
+- DSH 渲染模式支持原始 HTML：`<details>` / `<summary>` 渲染为原生折叠区块，支持嵌套、`open` 状态及内部 Markdown / Mermaid / PlantUML；段落与标题中的内联 HTML 也直接渲染。
+- 增加 HTML 标签/属性白名单与 URL 协议校验：丢弃 `script` / `style` / `iframe` 等危险内容，移除事件属性与内联样式，外链补齐 `target` / `rel`。
+- 标题目录忽略关闭状态 `details` 中隐藏的标题，并在展开/收起后刷新。
+
+### Fixed
+
+- 修复包含折叠图表或内联 HTML 的 Markdown 在 DSH 渲染模式下显示原始标签的问题。
+- 修复 CRLF 文档中代码围栏后的 HTML 不转换、`<embed>` 等 void/raw-text 元素吞掉后文，以及 citation / 锚点改写破坏 HTML 属性或 `<pre>` / `<code>` 内容的问题。
+
+### Notes
+
+- 原始 HTML 仅支持安全白名单子集；列表、引用、GFM 表格与脚注定义中的内联 HTML 仍保留宿主原样显示行为。
+- 原始 HTML 元素内的文本仍按 Markdown 解析；原始 HTML 的 `<pre>`/`<code>` 不提供 DSH 代码块的高亮与工具条。
+
 ## [0.5.0] - 2026-12-22
 
 ### Changed

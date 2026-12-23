@@ -9,39 +9,152 @@
  */
 import { markdownImageUrl } from './markdownImageUrl'
 import { dshAnchorDestination } from './toc'
+import { parseHtmlTagAt } from './dshHtml'
 
-function mapLinesOutsideFences(text: string, fn: (line: string) => string): string {
-  const lines = text.split('\n')
-  let fence: string | null = null
+const TRANSFORM_SKIP_HTML_TAGS = new Set([
+  'code', 'iframe', 'noembed', 'noframes', 'pre', 'script', 'style', 'textarea', 'title', 'xmp',
+])
+
+function findLineClosingTag(line: string, tag: string, from: number): number {
+  const pattern = new RegExp(`</${tag}(?=[\\s/>])[^>]*>`, 'giu')
+  pattern.lastIndex = from
+  const match = pattern.exec(line)
+  return match === null ? -1 : match.index + match[0].length
+}
+
+function findLineBacktickRun(line: string, start: number, length: number): number {
+  let cursor = start
+  while (cursor < line.length) {
+    const found = line.indexOf('`', cursor)
+    if (found === -1) return -1
+    let run = 1
+    while (line[found + run] === '`') run += 1
+    if (run === length) return found
+    cursor = found + run
+  }
+  return -1
+}
+
+/**
+ * Apply a line-aware source transform outside fenced/inline code, raw HTML
+ * tags, raw-text elements (`pre`, `code`, `script`, ...) and HTML comments.
+ * HTML tag names/attributes stay byte-for-byte intact while Markdown text
+ * between elements is still transformed.
+ */
+function mapOutsideMarkdownCodeAndHtml(
+  text: string,
+  fn: (segment: string, atLineStart: boolean) => string,
+): string {
+  const lines = text.replace(/\r\n?/gu, '\n').split('\n')
   const out: string[] = []
-  for (const line of lines) {
-    const marker = /^\s{0,3}(`{3,}|~{3,})(.*)$/u.exec(line)
-    if (marker !== null) {
-      if (fence === null) {
-        fence = marker[1]
-        out.push(line)
-        continue
-      }
-      if (marker[1][0] === fence[0] && marker[1].length >= fence.length && marker[2].trim() === '') {
-        fence = null
-        out.push(line)
-        continue
-      }
+  let fence: { readonly character: string; readonly length: number } | null = null
+  let rawTag: string | null = null
+
+  const processLine = (line: string, allowLineStart: boolean): { output: string; openRaw: string | null } => {
+    let output = ''
+    let plainStart = 0
+    let cursor = 0
+    let openRaw: string | null = null
+
+    const flush = (end: number): void => {
+      if (end <= plainStart) return
+      output += fn(line.slice(plainStart, end), allowLineStart && plainStart === 0)
     }
-    if (fence !== null) {
+
+    while (cursor < line.length) {
+      const character = line[cursor]
+      if (character === '\\') {
+        cursor += Math.min(2, line.length - cursor)
+        continue
+      }
+      if (character === '`') {
+        let run = 1
+        while (line[cursor + run] === '`') run += 1
+        const close = findLineBacktickRun(line, cursor + run, run)
+        if (close !== -1) {
+          flush(cursor)
+          const end = close + run
+          output += line.slice(cursor, end)
+          cursor = end
+          plainStart = cursor
+          continue
+        }
+        cursor += run
+        continue
+      }
+      if (character === '<') {
+        const token = parseHtmlTagAt(line, cursor)
+        if (token !== null) {
+          flush(cursor)
+          if (token.kind === 'open' && TRANSFORM_SKIP_HTML_TAGS.has(token.tag)) {
+            const closeEnd = findLineClosingTag(line, token.tag, token.end)
+            if (closeEnd !== -1) {
+              output += line.slice(cursor, closeEnd)
+              cursor = closeEnd
+              plainStart = cursor
+              continue
+            }
+            output += line.slice(cursor)
+            openRaw = token.tag
+            cursor = line.length
+            plainStart = cursor
+            break
+          }
+          output += line.slice(cursor, token.end)
+          cursor = token.end
+          plainStart = cursor
+          continue
+        }
+        cursor += 1
+        continue
+      }
+      cursor += 1
+    }
+    flush(line.length)
+    return { output, openRaw }
+  }
+
+  for (const line of lines) {
+    if (rawTag !== null) {
+      const closeEnd = findLineClosingTag(line, rawTag, 0)
+      if (closeEnd === -1) {
+        out.push(line)
+        continue
+      }
+      rawTag = null
+      const prefix = line.slice(0, closeEnd)
+      const suffix = line.slice(closeEnd)
+      if (suffix === '') {
+        out.push(prefix)
+        continue
+      }
+      const processed = processLine(suffix, false)
+      rawTag = processed.openRaw
+      out.push(prefix + processed.output)
+      continue
+    }
+
+    const marker = /^\s{0,3}(`{3,}|~{3,})(.*)$/u.exec(line)
+    if (fence === null) {
+      if (marker !== null) {
+        fence = { character: marker[1][0], length: marker[1].length }
+        out.push(line)
+        continue
+      }
+    } else {
+      if (marker !== null && marker[1][0] === fence.character
+        && marker[1].length >= fence.length && marker[2].trim() === '') {
+        fence = null
+      }
       out.push(line)
       continue
     }
-    out.push(fn(line))
+
+    const processed = processLine(line, true)
+    rawTag = processed.openRaw
+    out.push(processed.output)
   }
   return out.join('\n')
-}
-
-function mapOutsideInlineCode(line: string, fn: (segment: string) => string): string {
-  return line
-    .split(/(`+[^`\n]*`+)/g)
-    .map(part => (part.startsWith('`') ? part : fn(part)))
-    .join('')
 }
 
 function escapeTitle(title: string): string {
@@ -79,7 +192,7 @@ export interface CitationOptions {
  */
 export function applyCitationLinks(text: string, options: CitationOptions): string {
   const { sources, tooltip, missingTooltip } = options
-  return mapLinesOutsideFences(text, line => mapOutsideInlineCode(line, (segment) => {
+  return mapOutsideMarkdownCodeAndHtml(text, (segment) => {
     if (!segment.includes('[citation:')) return segment
     return segment.replace(/\[citation:(\d+)\]/gu, (matched, digits: string) => {
       const index = Number(digits)
@@ -88,7 +201,7 @@ export function applyCitationLinks(text: string, options: CitationOptions): stri
       const destination = citationDestination(source, index)
       return `[${digits}](<${escapeDestination(destination)}> "${escapeTitle(title)}")`
     })
-  }))
+  })
 }
 
 function rewriteInlineDshAnchorLinks(segment: string): string {
@@ -119,10 +232,12 @@ function rewriteDshAnchorDefinition(line: string): string {
  * URL that the host accepts. markstream-vue keeps the original anchors.
  */
 export function rewriteDshAnchorLinks(text: string): string {
-  return mapLinesOutsideFences(text, (line) => {
-    const definition = rewriteDshAnchorDefinition(line)
-    if (definition !== line) return definition
-    return mapOutsideInlineCode(line, rewriteInlineDshAnchorLinks)
+  return mapOutsideMarkdownCodeAndHtml(text, (segment, atLineStart) => {
+    if (atLineStart) {
+      const definition = rewriteDshAnchorDefinition(segment)
+      if (definition !== segment) return definition
+    }
+    return rewriteInlineDshAnchorLinks(segment)
   })
 }
 
@@ -227,8 +342,8 @@ export function rewriteLocalImages(
   documentPath: string | undefined,
   baseUri: string,
 ): string {
-  return mapLinesOutsideFences(text, line => mapOutsideInlineCode(
-    line,
+  return mapOutsideMarkdownCodeAndHtml(
+    text,
     segment => (segment.includes('![') ? rewriteImageSegment(segment, documentPath, baseUri) : segment),
-  ))
+  )
 }

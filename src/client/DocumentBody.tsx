@@ -32,21 +32,38 @@ type ResourceSnapshot = { value?: { absolutePath?: string } }
 type DocumentBodyProps = {
   content: { kind: string; text?: string; eof?: boolean }
   resourceAddress: string
-  useResource: (address: string) => ResourceSnapshot
+  // Standard session prop in DSH 0.2.x/0.3.x; kept optional so a host that
+  // changes this standard seat still renders the body without local paths.
+  useResource?: (address: string) => ResourceSnapshot
   t: Translator
 }
 
 type HeadingItem = { level: number; title: string; element: HTMLElement }
 
-function collectHeadings(root: HTMLElement): HeadingItem[] {
-  return Array.from(root.querySelectorAll('h1,h2,h3,h4,h5,h6')).map((element) => {
-    const node = element as HTMLElement
-    return {
-      level: Number(node.tagName.slice(1)),
-      title: (node.textContent ?? '').replace(/\s+/gu, ' ').trim(),
-      element: node,
+function isInsideClosedDetails(element: Element): boolean {
+  let details = element.closest('details')
+  while (details !== null) {
+    if (!details.hasAttribute('open')) {
+      const summary = Array.from(details.children)
+        .find(child => child.tagName === 'SUMMARY')
+      if (summary === undefined || !summary.contains(element)) return true
     }
-  })
+    details = details.parentElement?.closest('details') ?? null
+  }
+  return false
+}
+
+function collectHeadings(root: HTMLElement): HeadingItem[] {
+  return Array.from(root.querySelectorAll('h1,h2,h3,h4,h5,h6'))
+    .filter(element => !isInsideClosedDetails(element))
+    .map((element) => {
+      const node = element as HTMLElement
+      return {
+        level: Number(node.tagName.slice(1)),
+        title: (node.textContent ?? '').replace(/\s+/gu, ' ').trim(),
+        element: node,
+      }
+    })
 }
 
 function sameHeadings(left: HeadingItem[], right: HeadingItem[]): boolean {
@@ -59,8 +76,8 @@ function sameHeadings(left: HeadingItem[], right: HeadingItem[]): boolean {
 }
 
 export function DocumentBody({ content, resourceAddress, useResource, t }: DocumentBodyProps): React.ReactElement | null {
-  const meta = useResource(resourceAddress)
-  const absolutePath = meta.value?.absolutePath
+  const meta = typeof useResource === 'function' ? useResource(resourceAddress) : undefined
+  const absolutePath = meta?.value?.absolutePath
   const text = content.kind === 'text' ? (content.text ?? '') : ''
   const streaming = content.kind !== 'text' || content.eof !== true
 
@@ -140,7 +157,13 @@ export function DocumentBody({ content, resourceAddress, useResource, t }: Docum
     }
     collect()
     const observer = new MutationObserver(collect)
-    observer.observe(root, { childList: true, subtree: true, characterData: true })
+    observer.observe(root, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+      attributes: true,
+      attributeFilter: ['open'],
+    })
     return () => observer.disconnect()
   }, [effectiveEngine, transformed])
 

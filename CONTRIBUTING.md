@@ -117,14 +117,15 @@ release: 发布 dsh-markdown-enhanced-preview 0.1.3
 
 ## DSH 兼容性更新
 
-- 当前 `engines.dsh` 为 `^0.3.0-rc.3`；已在 DSH 0.3.0-rc.3 和 0.3.0-rc.4 上验证装载与 Client 插槽注册。DSH 0.4 未验证，manifest 暂不接受。
-- 规则：`engines.dsh` 的下界必须是实际验证过的版本，预发布后缀不能省略（例如 `^0.3.0-rc.3` 接受之后的 `0.3.0-rc.4` 与 `0.3.0`）。
+- 当前 `engines.dsh` 为 `^0.2.0-rc.1 || ^0.2.1-alpha.1 || ^0.2.2-alpha.2 || ^0.2.3-alpha.1 || ^0.3.0-rc.1`；已在 DSH 0.2.0-rc.1、0.2.2-rc.5、0.2.3-alpha.4、0.2.3 与 0.3.0-rc.4 上验证装载与客户端插件注册。DSH 0.1.x 与 0.4+ 未验证，manifest 暂不接受。
+- 规则：`engines.dsh` 的下界必须是实际验证过的版本，预发布后缀不能省略；由于 SemVer 不会让 `^0.2.0-rc.1` 接受 `0.2.1-rc.5` 等不同 patch 的预发布版本，跨 minor 的预发布支持需要按 tuple 写成 `||` 联合范围。
+- 兼容降级：DSH 0.2.0 / 0.2.1 没有 `MarkdownDelegateProvider.renderCode`，DSH 0.2.1 及更早的 `FenceCodeBlock` / `FenceMathBlock` 也不可用；`primitives.ts` 会把 DSH 引擎标记为不可用并回退 markstream-vue。DSH 0.2.2 起完整支持。
 - 升级 DSH 或怀疑宿主 API 变化时：
   1. 用 `cordis_inspect` 的 `Runtime.getVersion` 读取运行版本；若不可用，按 `dsh-doc` 的定位文档确认版本。
   2. 查看 Client `Slots` 的 `sidebar.right.tab.document` 与 `sidebar.right.tab.document.action`，确认本插件 slot 仍 active，且 key 正确。
   3. 检查宿主 `dsh-client-ui-primitives` 的 Markdown 导出是否仍在；若变化，更新 `primitives.ts` 的读取与降级逻辑。
   4. 执行 `npm run check` 和手工界面验收；再更新 `engines.dsh`、README 兼容性表与 CHANGELOG。
-- 新版本尚未验证前不要把 manifest 放宽到 0.4 或更高的主版本。
+- 新版本尚未验证前不要把 manifest 放宽到 0.4 或更高的主版本；新增 0.2.x / 0.3.x 小版本时，应先在隔离的 `DSH_HOME` 中安装本地包并验证 boot graph 与客户端插件注册。
 
 ## 版本、发布与 GitHub 维护
 

@@ -1,6 +1,6 @@
 {
   "name": "dsh-markdown-enhanced-preview",
-  "version": "0.5.0",
+  "version": "0.7.0",
   "description": "Enhanced Markdown preview for the DSH right sidebar: DSH rendering with diagram, outline, citation and image-lightbox enhancements, plus a markstream-vue base renderer switch.",
   "type": "module",
   "main": "lib/index.js",
@@ -47,7 +47,7 @@
   ],
   "engines": {
     "node": ">=20",
-    "dsh": "^0.3.0-rc.3"
+    "dsh": "^0.2.0-rc.1 || ^0.2.1-alpha.1 || ^0.2.2-alpha.2 || ^0.2.3-alpha.1 || ^0.3.0-rc.1"
   },
   "dsh": {
     "bundle": {
@@ -71,6 +71,7 @@
   "devDependencies": {
     "esbuild": "^0.28.2",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "semver": "^7.8.6"
   }
 }

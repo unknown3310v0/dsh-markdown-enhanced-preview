@@ -134,3 +134,29 @@ test('serveMermaidAsset resolves the installed Mermaid runtime', async () => {
   assert.ok(response.body.length > 100_000)
   assert.match(response.body.toString('utf8'), /mermaid/u)
 })
+
+test('apply registers through a directly exposed webServer service', () => {
+  type RegisteredRoute = { kind: string; path: string; handler: unknown }
+  let registered: RegisteredRoute | undefined
+  const cleanups: Array<() => void> = []
+  const webCtx = {
+    webServer: {
+      register(route: RegisteredRoute): () => void {
+        registered = route
+        return () => {}
+      },
+    },
+    effect(fn: () => void | (() => void)): void {
+      const cleanup = fn()
+      if (typeof cleanup === 'function') cleanups.push(cleanup)
+    },
+  }
+  apply({
+    inject(_services: string[], callback: (ctx: typeof webCtx) => void): void {
+      callback(webCtx)
+    },
+  } as unknown as Parameters<typeof apply>[0])
+  assert.equal(registered?.kind, 'exact')
+  assert.equal(registered?.path, MERMAID_ROUTE_PATH)
+  assert.equal(cleanups.length, 1)
+})
